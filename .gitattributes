@@ -1,0 +1,2 @@
+*.sh text eol=lf
+tasks/log-incident-report/environment/logs/service.log text eol=lf

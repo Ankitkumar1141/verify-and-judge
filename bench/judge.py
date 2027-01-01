@@ -26,6 +26,10 @@ class JudgeVerdict(BaseModel):
     scores: list[CriterionScore]
     summary: str
 
+    def model_post_init(self, context: object) -> None:
+        if len({score.id for score in self.scores}) != len(self.scores):
+            raise ValueError("Duplicate criterion ID in judge verdict")
+
     @property
     def normalized(self) -> float:
         return round(sum(s.score for s in self.scores) / (2 * len(self.scores)), 3) if self.scores else 0.0

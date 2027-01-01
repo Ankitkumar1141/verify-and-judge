@@ -10,9 +10,13 @@ from pathlib import Path
 
 
 def verify(task_dir: Path, sandbox) -> dict:
-    workdir = sandbox.workdir
-    if hasattr(sandbox, "copy_out"):  # Docker: check a copy of /app on the host
-        workdir = sandbox.copy_out(Path(tempfile.mkdtemp(prefix="verify-")))
+    if hasattr(sandbox, "copy_out"):
+        with tempfile.TemporaryDirectory(prefix="verify-") as directory:
+            return _run_checks(task_dir, sandbox.copy_out(Path(directory)))
+    return _run_checks(task_dir, sandbox.workdir)
+
+
+def _run_checks(task_dir: Path, workdir: Path) -> dict:
     env = {**os.environ, "TASK_WORKDIR": str(workdir)}
     p = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", str(task_dir / "tests")],
                        capture_output=True, text=True, env=env)

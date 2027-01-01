@@ -17,9 +17,14 @@ def verify(task_dir: Path, sandbox) -> dict:
     p = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", str(task_dir / "tests")],
                        capture_output=True, text=True, env=env)
     out = p.stdout + p.stderr
-    passed = int(m.group(1)) if (m := re.search(r"(\d+) passed", out)) else 0
-    failed = int(m.group(1)) if (m := re.search(r"(\d+) failed", out)) else 0
-    errors = int(m.group(1)) if (m := re.search(r"(\d+) error", out)) else 0
+    summary = next(
+        (line for line in reversed(p.stdout.splitlines()) if re.search(r"\bin \d+(?:\.\d+)?s\b", line)),
+        "",
+    )
+    counts = {key: int(n) for n, key in re.findall(r"(\d+) (passed|failed|errors?)\b", summary)}
+    passed = counts.get("passed", 0)
+    failed = counts.get("failed", 0)
+    errors = counts.get("error", 0) + counts.get("errors", 0)
     total = passed + failed + errors
     return {"passed": passed, "total": total, "all_passed": p.returncode == 0 and total > 0,
             "pass_rate": round(passed / total, 3) if total else 0.0, "log": out[-4000:]}

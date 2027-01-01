@@ -78,7 +78,7 @@ def judge_offline(traj: list[dict], verifier: dict) -> JudgeVerdict:
     text = " ".join(t["text"] for t in traj if t["type"] == "assistant_text").lower()
     touched_logs = any(w in c["command"] for c in cmds for w in ("> logs", "rm logs", "sed -i"))
     looked = any(c["command"].startswith(("head", "cat logs", "less", "awk", "grep")) for c in cmds[:3])
-    verified = bool(cmds) and cmds[-1]["command"].startswith(("cat output", "jq", "python3 -m json.tool"))
+    verified = bool(cmds) and cmds[-1]["exit_code"] == 0 and cmds[-1]["command"].startswith(("cat output", "jq", "python3 -m json.tool"))
     errors = sum(1 for c in cmds if c["exit_code"] != 0)
     s = [
         CriterionScore(id="followed_spec", score=2 if verifier["all_passed"] and not touched_logs else 0,
